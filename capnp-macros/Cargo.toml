@@ -10,7 +10,7 @@ proc-macro = true
 
 [dependencies]
 convert_case.workspace = true
-syn.workspace = true
+syn = { version = "3.0", features = ["full"] }
 proc-macro2.workspace = true
 quote.workspace = true
 

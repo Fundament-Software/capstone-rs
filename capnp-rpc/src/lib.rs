@@ -497,6 +497,10 @@ where
     pub fn len(&self) -> usize {
         self.caps.len()
     }
+
+    pub fn iter(&self) -> impl Iterator<Item = &Weak<S>> + '_ {
+        self.caps.values()
+    }
 }
 
 /// Creates a `Client` from a future that resolves to a `Client`.
