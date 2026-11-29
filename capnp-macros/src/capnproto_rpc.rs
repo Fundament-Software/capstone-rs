@@ -24,10 +24,8 @@ pub(crate) fn process_capnproto_rpc(namespace: TokenStream2, item: syn::ItemImpl
     .into_token_stream()
 }
 
-fn extract_generics_from_trait(
-    trait_: Option<(Option<syn::token::Not>, syn::Path, syn::token::For)>,
-) -> syn::PathArguments {
-    let path: syn::Path = trait_.expect(concat!("Error on ", file!(), ":", line!())).1;
+fn extract_generics_from_trait(trait_: Option<(syn::Path, syn::token::For)>) -> syn::PathArguments {
+    let path: syn::Path = trait_.expect(concat!("Error on ", file!(), ":", line!())).0;
     let path_arguments: &syn::PathArguments = &path
         .segments
         .last()
@@ -69,12 +67,11 @@ fn process_signature(
     // TODO We're ignoring user's return type, might lead to confusion
     let result_type = format_ident!("{}Results", type_prefix);
     let result: syn::FnArg = syn::parse_quote!(mut results: #namespace::#result_type #generics); // just straight up output type
-    inputs.push(
+    inputs.push(syn::FnArg::Receiver(
         sig.receiver()
             .expect("Error: all capnproto functions must have an &self parameter!")
-            .to_owned()
-            .into(),
-    );
+            .clone(),
+    ));
     inputs.push(params);
     inputs.push(result);
 
