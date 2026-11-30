@@ -91,7 +91,7 @@ where
                     let _ = returner.send(m);
                 }
                 Item::Done(r, finisher) => {
-                    writer.shutdown().await.unwrap();
+                    let _ = writer.shutdown().await; // Do not allow a shutdown error to crash the process
                     let _ = finisher.send(());
                     return r;
                 }
