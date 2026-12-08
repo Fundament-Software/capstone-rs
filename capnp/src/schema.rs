@@ -360,6 +360,7 @@ impl DynamicSchema {
                         arena: Box::leak(arena),
                         params_types: dynamic_struct_marker,
                         result_types: dynamic_struct_marker,
+                        token: Some(token),
                     }),
                 );
             }
@@ -1254,19 +1255,46 @@ impl MethodList {
 
     #[allow(unpredictable_function_pointer_comparisons)]
     pub fn get(self, ordinal: u16) -> Method {
+        let proto = self.methods.get(ordinal as u32);
         Method {
-            proto: self.methods.get(ordinal as u32),
+            proto,
             ordinal,
             parent: self.parent,
             params: if self.parent._raw.params_types != dynamic_struct_marker {
                 (self.parent._raw.params_types)(ordinal)
             } else {
-                todo!()
+                #[cfg(not(all(feature = "std", feature = "alloc")))]
+                panic!("Dynamic lookup requires alloc");
+
+                #[cfg(all(feature = "std", feature = "alloc"))]
+                get_type_variant(
+                    &self
+                        .parent
+                        ._raw
+                        .token
+                        .expect("Dynamic schema doesn't have a token!"),
+                    proto.get_param_struct_type(),
+                )
+                .unwrap()
+                .into()
             },
             results: if self.parent._raw.result_types != dynamic_struct_marker {
                 (self.parent._raw.result_types)(ordinal)
             } else {
-                todo!()
+                #[cfg(not(all(feature = "std", feature = "alloc")))]
+                panic!("Dynamic lookup requires alloc");
+
+                #[cfg(all(feature = "std", feature = "alloc"))]
+                get_type_variant(
+                    &self
+                        .parent
+                        ._raw
+                        .token
+                        .expect("Dynamic schema doesn't have a token!"),
+                    proto.get_result_struct_type(),
+                )
+                .unwrap()
+                .into()
             },
         }
     }
@@ -1319,7 +1347,7 @@ impl CapabilitySchema {
                 parent: self,
             })
         } else {
-            panic!()
+            unreachable!("A CapabilitySchema was created on a node that wasn't an interface???");
         }
     }
 }

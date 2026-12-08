@@ -433,6 +433,7 @@ pub struct RawCapabilitySchema {
     pub arena: &'static crate::private::arena::GeneratedCodeArena,
     pub params_types: fn(u16) -> Type,
     pub result_types: fn(u16) -> Type,
+    pub token: Option<crate::schema::DynamicSchemaToken>,
 }
 
 impl RawCapabilitySchema {
@@ -442,6 +443,7 @@ impl RawCapabilitySchema {
             arena,
             params_types: crate::schema::dynamic_struct_marker,
             result_types: crate::schema::dynamic_struct_marker,
+            token: None,
         }
     }
 }
