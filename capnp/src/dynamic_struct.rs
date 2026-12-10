@@ -622,7 +622,8 @@ impl<'a> Builder<'a> {
 
                             #[cfg(feature = "alloc")]
                             dynamic_value::Reader::Capability(c) => {
-                                Ok(target.set_as_capability(c.get_client_hook()?))
+                                target.set_as_capability(c.get_client_hook()?);
+                                Ok(())
                             }
                             #[cfg(not(feature = "alloc"))]
                             dynamic_value::Reader::Capability(_) => Err(Error::from_kind(

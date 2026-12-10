@@ -91,7 +91,8 @@ impl<'a> crate::traits::SetterInput<crate::any_pointer::Owned> for Reader<'a> {
         value: Reader<'a>,
         _: bool,
     ) -> Result<()> {
-        Ok(pointer.set_capability(value.get_client_hook()?))
+        pointer.set_capability(value.get_client_hook()?);
+        Ok(())
     }
 }
 
