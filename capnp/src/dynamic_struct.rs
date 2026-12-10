@@ -4,7 +4,7 @@ use crate::introspect::TypeVariant;
 use crate::private::layout;
 use crate::schema::{Field, StructSchema};
 use crate::schema_capnp::{field, node, value};
-use crate::{Error, ErrorKind, Result};
+use crate::{Error, ErrorKind, Result, dynamic_capability};
 use crate::{dynamic_list, dynamic_value};
 
 #[cfg(feature = "alloc")]
@@ -160,11 +160,12 @@ impl<'a> Reader<'a> {
                         };
                         Ok(dynamic_value::Reader::AnyPointer(a1))
                     }
-                    (TypeVariant::Capability(cs), value::Interface(())) => {
-                        Ok(dynamic_value::Reader::Capability(
-                            dynamic_value::Capability::new(cs.into()),
-                        ))
-                    }
+                    (TypeVariant::Capability(cs), value::Interface(())) => Ok(
+                        dynamic_value::Reader::Capability(dynamic_capability::Reader::new(
+                            self.reader.get_pointer_field(offset as usize),
+                            cs.into(),
+                        )),
+                    ),
                     _ => Err(Error::from_kind(ErrorKind::FieldAndDefaultMismatch)),
                 }
             }
@@ -435,11 +436,12 @@ impl<'a> Builder<'a> {
                         )
                         .into())
                     }
-                    (TypeVariant::Capability(cs), value::Interface(())) => {
-                        Ok(dynamic_value::Builder::Capability(
-                            dynamic_value::Capability::new(cs.into()),
-                        ))
-                    }
+                    (TypeVariant::Capability(cs), value::Interface(())) => Ok(
+                        dynamic_value::Builder::Capability(dynamic_capability::Builder::new(
+                            self.builder.get_pointer_field(offset as usize),
+                            cs.into(),
+                        )),
+                    ),
                     _ => Err(Error::from_kind(ErrorKind::FieldAndDefaultMismatch)),
                 }
             }
@@ -617,6 +619,12 @@ impl<'a> Builder<'a> {
                             }
                             dynamic_value::Reader::Struct(s) => target.set_as(s),
                             dynamic_value::Reader::List(l) => target.set_as(l),
+
+                            #[cfg(feature = "alloc")]
+                            dynamic_value::Reader::Capability(c) => {
+                                Ok(target.set_as_capability(c.get_client_hook()?))
+                            }
+                            #[cfg(not(feature = "alloc"))]
                             dynamic_value::Reader::Capability(_) => Err(Error::from_kind(
                                 ErrorKind::SettingDynamicCapabilitiesIsUnsupported,
                             )),
@@ -626,6 +634,13 @@ impl<'a> Builder<'a> {
                             )),
                         }
                     }
+                    #[cfg(feature = "alloc")]
+                    (TypeVariant::Capability(_), dynamic_value::Reader::Capability(c), _) => {
+                        let mut p = self.builder.reborrow().get_pointer_field(offset);
+                        p.set_capability(c.get_client_hook()?);
+                        Ok(())
+                    }
+                    #[cfg(not(feature = "alloc"))]
                     (TypeVariant::Capability(_), _, _) => Err(Error::from_kind(
                         ErrorKind::SettingDynamicCapabilitiesIsUnsupported,
                     )),

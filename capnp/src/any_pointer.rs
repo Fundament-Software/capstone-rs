@@ -97,6 +97,16 @@ impl<'a> Reader<'a> {
 
         pointer.get_capability()
     }
+
+    pub fn get_dynamic(
+        &self,
+        schema: crate::schema::StructSchema,
+    ) -> Result<crate::dynamic_struct::Reader<'a>> {
+        Ok(crate::dynamic_struct::Reader::new(
+            self.reader.get_struct(None)?,
+            schema,
+        ))
+    }
 }
 
 impl<'a> crate::traits::IntoInternalStructReader<'a> for Reader<'a> {

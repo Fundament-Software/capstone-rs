@@ -15,17 +15,17 @@ keywords = ["encoding", "protocol", "serialization"]
 name = "capnp"
 
 [dependencies]
+smallvec = { version = "1.13.1", optional = true }
+papaya = { version = "0.2", optional = true }
 proptest = { version = "1.11", optional = true }
 embedded-io = { version = "0.7", default-features = false, optional = true }
-smallvec = "1.13.1"
-papaya = "0.2"
 tokio.workspace = true
 
 [dev-dependencies]
 proptest = "*"
 
 [features]
-alloc = ["embedded-io?/alloc"]
+alloc = ["embedded-io?/alloc", "dep:smallvec", "dep:papaya"]
 backtrace = ["alloc"]
 default = ["std", "alloc"]
 

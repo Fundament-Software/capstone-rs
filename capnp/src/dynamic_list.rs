@@ -1,10 +1,10 @@
 //! Dynamically-typed lists.
 
-use crate::dynamic_value;
 use crate::introspect::{Type, TypeVariant};
 use crate::private::layout::{self, PrimitiveElement};
 use crate::traits::{IndexMove, ListIter};
 use crate::{Error, ErrorKind, Result};
+use crate::{dynamic_capability, dynamic_value};
 
 /// A read-only dynamically-typed list.
 #[derive(Copy, Clone)]
@@ -116,7 +116,7 @@ impl<'a> Reader<'a> {
                 Ok(crate::any_pointer::Reader::new(self.reader.get_pointer_element(index)).into())
             }
             TypeVariant::Capability(cs) => Ok(dynamic_value::Reader::Capability(
-                dynamic_value::Capability::new(cs.into()),
+                dynamic_capability::Reader::new(self.reader.get_pointer_element(index), cs.into()),
             )),
         }
     }
@@ -254,7 +254,10 @@ impl<'a> Builder<'a> {
             )
             .into()),
             TypeVariant::Capability(cs) => Ok(dynamic_value::Builder::Capability(
-                dynamic_value::Capability::new(cs.into()),
+                dynamic_capability::Builder::new(
+                    self.builder.get_pointer_element(index),
+                    cs.into(),
+                ),
             )),
         }
     }
