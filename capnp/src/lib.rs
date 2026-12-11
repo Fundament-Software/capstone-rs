@@ -50,6 +50,7 @@ pub mod capability_list;
 pub mod constant;
 pub mod data;
 pub mod data_list;
+pub mod dynamic_capability;
 pub mod dynamic_list;
 pub mod dynamic_struct;
 pub mod dynamic_value;
@@ -442,7 +443,7 @@ pub enum ErrorKind {
     /// Read limit exceeded
     ReadLimitExceeded,
 
-    /// setting dynamic capabilities is unsupported
+    /// setting dynamic capabilities is unsupported without alloc
     SettingDynamicCapabilitiesIsUnsupported,
 
     /// Struct reader had bitwidth other than 1

@@ -3,7 +3,7 @@
 use crate::Result;
 use crate::introspect::{self, TypeVariant};
 use crate::schema_capnp::value;
-use crate::{dynamic_list, dynamic_struct};
+use crate::{dynamic_capability, dynamic_list, dynamic_struct};
 
 /// A dynamically-typed read-only value.
 #[derive(Clone, Copy)]
@@ -26,7 +26,7 @@ pub enum Reader<'a> {
     Struct(dynamic_struct::Reader<'a>),
     List(dynamic_list::Reader<'a>),
     AnyPointer(crate::any_pointer::Reader<'a>),
-    Capability(Capability),
+    Capability(dynamic_capability::Reader<'a>),
 }
 
 impl<'a> Reader<'a> {
@@ -82,7 +82,10 @@ impl<'a> Reader<'a> {
                 )))
             }
             (value::Interface(()), TypeVariant::Capability(c)) => {
-                Ok(Reader::Capability(Capability::new(c.into())))
+                Ok(Reader::Capability(dynamic_capability::Reader::new(
+                    crate::private::layout::PointerReader::new_default(),
+                    c.into(),
+                )))
             }
             (value::AnyPointer(a), TypeVariant::AnyPointer) => Ok(a.into()),
             _ => Err(crate::Error::from_kind_context(
@@ -178,7 +181,7 @@ downcast_reader_impl!(crate::data::Reader<'a>, Data, "data");
 downcast_reader_impl!(dynamic_list::Reader<'a>, List, "list");
 downcast_reader_impl!(dynamic_struct::Reader<'a>, Struct, "struct");
 downcast_reader_impl!(crate::any_pointer::Reader<'a>, AnyPointer, "anypointer");
-downcast_reader_impl!(Capability, Capability, "capability");
+downcast_reader_impl!(dynamic_capability::Reader<'a>, Capability, "capability");
 
 /// A dynamically-typed value with mutable interior.
 pub enum Builder<'a> {
@@ -200,7 +203,7 @@ pub enum Builder<'a> {
     Struct(dynamic_struct::Builder<'a>),
     List(dynamic_list::Builder<'a>),
     AnyPointer(crate::any_pointer::Builder<'a>),
-    Capability(Capability),
+    Capability(dynamic_capability::Builder<'a>),
 }
 
 impl<'a> Builder<'a> {
@@ -224,7 +227,7 @@ impl<'a> Builder<'a> {
             Builder::Struct(s) => Builder::Struct(s.reborrow()),
             Builder::List(l) => Builder::List(l.reborrow()),
             Builder::AnyPointer(a) => Builder::AnyPointer(a.reborrow()),
-            Builder::Capability(c) => Builder::Capability(*c),
+            Builder::Capability(c) => Builder::Capability(c.reborrow()),
         }
     }
 
@@ -248,7 +251,7 @@ impl<'a> Builder<'a> {
             Builder::Struct(s) => Reader::Struct(s.into_reader()),
             Builder::List(l) => Reader::List(l.into_reader()),
             Builder::AnyPointer(a) => Reader::AnyPointer(a.into_reader()),
-            Builder::Capability(c) => Reader::Capability(c),
+            Builder::Capability(c) => Reader::Capability(c.into_reader()),
         }
     }
 
@@ -312,7 +315,7 @@ downcast_builder_impl!(crate::data::Builder<'a>, Data, "data");
 downcast_builder_impl!(dynamic_list::Builder<'a>, List, "list");
 downcast_builder_impl!(dynamic_struct::Builder<'a>, Struct, "struct");
 downcast_builder_impl!(crate::any_pointer::Builder<'a>, AnyPointer, "anypointer");
-downcast_builder_impl!(Capability, Capability, "capability");
+downcast_builder_impl!(dynamic_capability::Builder<'a>, Capability, "capability");
 
 /// A dynamically-typed enum value.
 #[derive(Clone, Copy)]
@@ -351,34 +354,5 @@ impl<'a> From<Enum> for Reader<'a> {
 impl<'a> From<Enum> for Builder<'a> {
     fn from(e: Enum) -> Builder<'a> {
         Builder::Enum(e)
-    }
-}
-
-/// A dynamic capability. Currently, this is just a stub and does not support calling
-/// of methods.
-#[derive(Clone, Copy)]
-pub struct Capability {
-    schema: crate::schema::CapabilitySchema,
-}
-
-impl Capability {
-    pub fn new(schema: crate::schema::CapabilitySchema) -> Self {
-        Self { schema }
-    }
-
-    pub fn get_schema(&self) -> crate::schema::CapabilitySchema {
-        self.schema
-    }
-}
-
-impl<'a> From<Capability> for Reader<'a> {
-    fn from(c: Capability) -> Reader<'a> {
-        Reader::Capability(c)
-    }
-}
-
-impl<'a> From<Capability> for Builder<'a> {
-    fn from(c: Capability) -> Builder<'a> {
-        Builder::Capability(c)
     }
 }

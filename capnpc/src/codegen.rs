@@ -4802,8 +4802,9 @@ fn generate_node(
                     Line(fmt!(ctx,"impl {bracketed_params} {capnp}::introspect::Introspect for Client{bracketed_params} {} {{ fn introspect() -> {capnp}::introspect::Type {{ {capnp}::introspect::TypeVariant::Capability({capnp}::introspect::RawCapabilitySchema{{ ", params.where_clause)),
                     indent(Line("arena: &_private::ARENA,".to_string())),
                     indent(Line(format!("params_types: _private::get_param_type::<{}>,", params.params))),
-                    indent(Line(format!("result_types: _private::get_result_type::<{}> }}).into() }}  }}", params.params))),
-                    //indent(Line(")).into() }  }".to_string())),
+                    indent(Line(format!("result_types: _private::get_result_type::<{}>,", params.params))),
+                    indent(Line("token: None,".to_string())),
+                    indent(Line("}).into() }  }".to_string())),
                     ]));
 
             mod_interior.push(if !is_generic {
@@ -4813,8 +4814,9 @@ fn generate_node(
                     Line(fmt!(ctx,"impl {capnp}::introspect::Introspect for Owned {{ fn introspect() -> {capnp}::introspect::Type {{ {capnp}::introspect::TypeVariant::Capability({capnp}::introspect::RawCapabilitySchema{{ ")),
                     indent(Line("arena: &_private::ARENA,".to_string())),
                     indent(Line("params_types: _private::get_param_type,".to_string())),
-                    indent(Line("result_types: _private::get_result_type }).into()}}".to_string())),
-                    //indent(Line(")).into()}}".to_string())),
+                    indent(Line("result_types: _private::get_result_type,".to_string())),
+                    indent(Line("token: None,".to_string())),
+                    indent(Line("}).into()}}".to_string())),
                     line(fmt!(ctx,"impl {capnp}::traits::Owned for Owned {{ type Reader<'a> = Client; type Builder<'a> = Client; }}")),
                     Line(fmt!(ctx,"impl {capnp}::traits::Pipelined for Owned {{ type Pipeline = Client; }}"))])
             } else {
@@ -4828,8 +4830,9 @@ fn generate_node(
                               params.params, params.where_clause)),
                     indent(Line("arena: &_private::ARENA,".to_string())),
                     indent(Line(format!("params_types: _private::get_param_type::<{}>,", params.params))),
-                    indent(Line(format!("result_types: _private::get_result_type::<{}> }}).into() }} }}", params.params))),
-                    //indent(Line(")).into() } }".to_string())),
+                    indent(Line(format!("result_types: _private::get_result_type::<{}>,", params.params))),
+                    indent(Line("token: None,".to_string())),
+                    indent(Line("}).into() } }".to_string())),
                     Line(fmt!(ctx,
                         "impl <{0}> {capnp}::traits::Owned for Owned <{0}> {1} {{ type Reader<'a> = Client<{0}>; type Builder<'a> = Client<{0}>; }}",
                         params.params, params.where_clause)),
