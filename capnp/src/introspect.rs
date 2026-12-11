@@ -363,15 +363,29 @@ pub struct RawBrandedStructSchema {
     pub type_id: ::core::result::Result<::core::any::TypeId, crate::schema::DynamicSchemaToken>,
 }
 
+fn get_node_id(arena: &'static crate::private::arena::GeneratedCodeArena) -> u64 {
+    crate::any_pointer::Reader::new(
+        crate::private::layout::PointerReader::get_root_from_arena(arena)
+            .expect("invalid schema arena"),
+    )
+    .get_as::<crate::schema_capnp::node::Reader<'static>>()
+    .expect("invalid schema node")
+    .get_id()
+}
+
 impl ::core::cmp::PartialEq for RawBrandedStructSchema {
     fn eq(&self, other: &Self) -> bool {
-        self.type_id == other.type_id
+        match (&self.type_id, &other.type_id) {
+            (Ok(l), Ok(r)) => l == r, // Use static type_id comparison if available
+            _ => get_node_id(self.generic.arena) == get_node_id(other.generic.arena), // Otherwise compare the node_id instead
+        }
     }
 }
+
 impl ::core::cmp::Eq for RawBrandedStructSchema {}
 impl ::core::hash::Hash for RawBrandedStructSchema {
     fn hash<H: ::core::hash::Hasher>(&self, state: &mut H) {
-        self.type_id.hash(state);
+        get_node_id(self.generic.arena).hash(state);
     }
 }
 
@@ -408,14 +422,14 @@ pub struct RawEnumSchema {
 
 impl core::cmp::PartialEq for RawEnumSchema {
     fn eq(&self, other: &Self) -> bool {
-        ::core::ptr::eq(self.arena, other.arena)
+        get_node_id(self.arena) == get_node_id(other.arena)
     }
 }
 
 impl core::cmp::Eq for RawEnumSchema {}
 impl core::hash::Hash for RawEnumSchema {
     fn hash<H: ::core::hash::Hasher>(&self, state: &mut H) {
-        (self.arena as *const crate::private::arena::GeneratedCodeArena).hash(state);
+        get_node_id(self.arena).hash(state);
     }
 }
 
@@ -450,13 +464,13 @@ impl RawCapabilitySchema {
 
 impl core::hash::Hash for RawCapabilitySchema {
     fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
-        self.arena.hash(state);
+        get_node_id(self.arena).hash(state);
     }
 }
 
 impl core::cmp::PartialEq for RawCapabilitySchema {
     fn eq(&self, other: &Self) -> bool {
-        ::core::ptr::eq(self.arena, other.arena)
+        get_node_id(self.arena) == get_node_id(other.arena)
     }
 }
 
